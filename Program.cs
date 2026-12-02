@@ -1,8 +1,24 @@
-﻿Dictionary<string, string> msg = getlang();
+const int MinWordLength = 8;
+const int MaxWordLength = 30;
+const int TimeLimit = 20000;
+const string LangRu = "рус";
+const string LangEn = "en";
+
+Dictionary<string, string> msg = GetLang();
 string baseWord = GetBaseWord(msg);
 PlayGame(baseWord, msg);
 
-static Dictionary<string, string> getlang()
+static void ShowMessage(string massage)
+{
+    Console.WriteLine(massage);
+}
+
+static string? ReadInput()
+{
+    return Console.ReadLine()?.Trim().ToLower();
+}
+
+static Dictionary<string, string> GetLang()
 {
     var ru = new Dictionary<string, string>
     {
@@ -13,9 +29,9 @@ static Dictionary<string, string> getlang()
         ["cht"] = "что-то пошло не так, скорее всего это не слово",
         ["tak"] = "такое слово уже есть",
         ["otv"] = "Слово принято",
-        ["vved"]= "введите слово от 8 до 30 букв",
+        ["vved"] = $"введите слово от {MinWordLength} до {MaxWordLength} букв",
         ["slv"] = "Слово подходит. Начинаем игру",
-        ["osh"] ="Слово не подходит по размеру или это вообще не слово",
+        ["osh"] = "Слово не подходит по размеру или это вообще не слово",
         ["time"] = "время вышло,нажмите enter для завершения"
     };
     var en = new Dictionary<string, string>
@@ -27,21 +43,21 @@ static Dictionary<string, string> getlang()
         ["cht"] = "Something went wrong, most likely it's not a valid word",
         ["tak"] = "This word has already been used",
         ["otv"] = "Word accepted",
-        ["vved"] = "Enter a word from 8 to 30 letters",
+        ["vved"] = $"Enter a word from {MinWordLength} to {MaxWordLength} letters",
         ["slv"] = "The word is valid. Let's start the game",
         ["osh"] = "The word doesn't fit the length or isn't a valid word",
         ["time"] = "time is up, click enter to complete"
     };
     while (true)
     {
-        Console.Write("en/рус\n");
-        string? choice = Console.ReadLine()?.Trim().ToLower();
-        if (choice == "en") return en;
-        if (choice == "рус") return ru;
-        Console.WriteLine("Введите 'рус' или 'en' / Enter 'рус' or 'en' ");
+        ShowMessage($"{LangEn}/{LangRu}");
+        string? choice = ReadInput();
+        if (choice == LangEn) return en;
+        if (choice == LangRu) return ru;
+        ShowMessage($"Введите '{LangRu}' или '{LangEn}' / Enter '{LangRu}' or '{LangEn}'");
     }
-
 }
+
 //проверки букв исходного и нового слова
 static bool CanFormWord(string baseWord, string word)
 {
@@ -49,81 +65,83 @@ static bool CanFormWord(string baseWord, string word)
     {
         return false;
     }
+
     return word.All(letter => word.Count(c => c == letter) <= baseWord.Count(c => c == letter));
 }
 
 static void PlayGame(string baseWord, Dictionary<string, string> msg)
 {
 //хранение
-HashSet<string> usewords = new HashSet<string>{baseWord};
-bool isPlayer1Turn = true; 
+    HashSet<string> usedWords = new HashSet<string> { baseWord };
+    bool isPlayer1Turn = true;
     while (true)
     {
         string currentPlayer = isPlayer1Turn ? msg["pl1"] : msg["pl2"];
-        string winner = isPlayer1Turn ?  msg["pl2"] : msg["pl1"];
-        Console.WriteLine(string.Format(msg["ish"], currentPlayer));
-        bool isTimeUp=false;
-        using var timer = new System.Timers.Timer(20000);
+        string winner = isPlayer1Turn ? msg["pl2"] : msg["pl1"];
+        ShowMessage(string.Format(msg["ish"], currentPlayer));
+        bool isTimeUp = false;
+        using var timer = new System.Timers.Timer(TimeLimit);
         timer.AutoReset = false;
         timer.Elapsed += (a, b) =>
         {
             isTimeUp = true;
-            Console.WriteLine(msg["time"]);
+            ShowMessage(msg["time"]);
         };
-        
+
         timer.Start();
-        string? word = Console.ReadLine()?.Trim().ToLower();
+        string? word = ReadInput();
         timer.Stop();
 
         if (isTimeUp)
         {
-            Console.WriteLine(string.Format(msg["sdl"],currentPlayer, winner));
+            ShowMessage(string.Format(msg["sdl"], currentPlayer, winner));
             break;
         }
 
         if (string.IsNullOrEmpty(word))
         {
-            Console.WriteLine(string.Format(msg["sdl"],currentPlayer,winner));
+            ShowMessage(string.Format(msg["sdl"], currentPlayer, winner));
             break;
         }
-        
-        if (!CanFormWord(baseWord, word) || !word.All(char.IsLetter)) 
+
+        if (!CanFormWord(baseWord, word) || !word.All(char.IsLetter))
         {
-            Console.WriteLine(msg["cht"]);
+            ShowMessage(msg["cht"]);
             continue;
         }
-        if (!usewords.Add(word))
+
+        if (!usedWords.Add(word))
         {
-            Console.WriteLine(msg["tak"]);
+            ShowMessage(msg["tak"]);
             continue;
         }
-        Console.WriteLine(msg["otv"]);
-        isPlayer1Turn= !isPlayer1Turn;
+
+        ShowMessage(msg["otv"]);
+        isPlayer1Turn = !isPlayer1Turn;
     }
 }
 
 static bool IsValidBaseWord(string? baseWord)
 {
     return !string.IsNullOrEmpty(baseWord)
-           && baseWord.Length <=30
-           && baseWord.Length >= 8
+           && baseWord.Length <= MaxWordLength
+           && baseWord.Length >= MinWordLength
            && baseWord.All(char.IsLetter);
 }
 
 static string GetBaseWord(Dictionary<string, string> msg)
 {
-    while (true) 
-    { 
-        Console.WriteLine(msg["vved"]);
-        string? baseWord = Console.ReadLine()?.Trim().ToLower();
-        
+    while (true)
+    {
+        ShowMessage(msg["vved"]);
+        string? baseWord = ReadInput();
+
         if (IsValidBaseWord(baseWord))
         {
-            Console.WriteLine(msg["slv"]);
+            ShowMessage(msg["slv"]);
             return baseWord;
         }
-        Console.WriteLine(msg["osh"]);
 
-    } 
+        ShowMessage(msg["osh"]);
+    }
 }
-
